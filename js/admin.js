@@ -4,7 +4,8 @@
   const { $, $$, esc, html } = U;
   const cfg = window.GAME_CONFIG || {};
   let R = {}; // whole game state
-  let prevStages = {}, prevLocks = {};
+  let prevStages = {}, prevLocks = {}, prevPlayers = {}, prevEvent, prevWinner, lastTick = null, warned5 = false;
+  const A = U.audio, Mu = window.Music;
   let view = null;
   const now = () => S.now();
   const game = () => R.game || {};
@@ -20,12 +21,24 @@
   function detectChanges() {
     U.TEAMS.forEach((t) => {
       const sg = U.stageOf(team(t));
-      if (prevStages[t] !== undefined && sg > prevStages[t]) { U.audio.jingle(); flash(`${C.teams[t].name} cleared ${C.stages[sg - 1].title}!`, C.teams[t].color); }
+      if (prevStages[t] !== undefined && sg > prevStages[t]) {
+        if (sg >= U.NSTAGES) A.victory(); else { A.whoosh(); A.cheer(); setTimeout(A.jingle, 500); }
+        flash(`${C.teams[t].name} cleared ${C.stages[sg - 1].title}!`, C.teams[t].color);
+      }
       prevStages[t] = sg;
       const lk = team(t).lockUntil || 0;
-      if (prevLocks[t] !== undefined && lk > prevLocks[t] && lk > now()) U.audio.groan();
+      if (prevLocks[t] !== undefined && lk > prevLocks[t] && lk > now()) A.groan();
       prevLocks[t] = lk;
+      const np = U.players(team(t)).length;
+      if (prevPlayers[t] !== undefined && np > prevPlayers[t]) A.pop();
+      prevPlayers[t] = np;
     });
+    const ev = R.event, ek = ev ? ev.type + ev.startAt : null;
+    if (prevEvent !== undefined && ek && ek !== prevEvent) { if (ev.type === 'raid') A.siren(3); else { A.drumroll(1.2); setTimeout(A.cheer, 1300); } }
+    prevEvent = ek;
+    const w = ev && ev.winner ? ek + ev.winner : null;
+    if (prevWinner !== undefined && w && w !== prevWinner) A.cheer();
+    prevWinner = w;
   }
   function flash(msg, color) {
     let box = $('.flashes');
@@ -109,6 +122,8 @@
           ${U.TEAMS.map((t) => `<path class="trail" id="trail-${t}" stroke="${C.teams[t].color}"/>`).join('')}
           ${placeEls}
           ${U.TEAMS.map((t, i) => `<g class="marker" id="mk-${t}"><circle r="20" fill="${C.teams[t].color}" stroke="#fff" stroke-width="3"/><text y="7" text-anchor="middle" font-size="20">✊</text><text class="mk-lock" y="-26" text-anchor="middle" font-size="22"></text></g>`).join('')}
+          <g transform="translate(${P.elysee.x - 115} ${P.elysee.y - 70})"><g class="hz">${U.zombie(70, { general: true, boss: true })}</g></g>
+          <text class="pl" x="${P.elysee.x - 80}" y="${P.elysee.y - 78}" text-anchor="middle" style="font-size:17px">${esc(C.stages[U.NSTAGES - 1].boss || '')}</text>
           <rect id="tiderect" width="1000" height="560" fill="url(#tide)" opacity="0" pointer-events="none"/>
           <g id="hordes"></g>
         </svg>
@@ -176,7 +191,7 @@
       return U.stageOf(team(b)) - U.stageOf(team(a));
     });
   }
-  function mountEnd() { $('#screen').innerHTML = '<div class="endview"></div>'; U.audio.jingle(); }
+  function mountEnd() { $('#screen').innerHTML = '<div class="endview"></div>'; Mu.stop(); A.victory(); }
   function updateEnd() {
     const r = ranking(), w = r[0];
     const tie = !team(r[0]).finishedAt && U.stageOf(team(r[0])) === U.stageOf(team(r[1]));
@@ -285,6 +300,7 @@
         <button class="btn small ghost" data-a="chains">🎨 Louvre drawings</button>
         <button class="btn small ghost" data-a="reset">↺ New game (keep players)</button>
         <button class="btn small danger" data-a="wipe">🗑 Full reset</button>
+        <label class="vol">🎵 Music <input type="range" min="0" max="1" step="0.05" value="${Mu.volume}" data-vol></label>
         <span class="muted">mode: ${S.mode}${S.mode === 'local' ? ' (test)' : ''} · game: ${esc(cfg.gameId || 'main')}</span></div>
       <div class="ctl-row"><b>Duels</b>
         ${!ev ? `<button class="btn" data-a="raid">⚔️ Launch raid (Marais)</button><button class="btn" data-a="karaoke">🎤 Launch karaoke (Garnier)</button>` : ''}
@@ -303,6 +319,7 @@
         <button class="btn small" data-a="claim-ok" data-k="${k}">✓</button><button class="btn small ghost" data-a="claim-no" data-k="${k}">✗</button></span>`).join('') : '<span class="muted">No pending claim.</span>'}</div>`;
   }
 
+  document.addEventListener('input', (e) => { if (e.target.matches('[data-vol]')) Mu.setVolume(+e.target.value); });
   document.addEventListener('keydown', (e) => { if (e.key === 'c' && !/input|textarea/i.test(e.target.tagName)) toggleControls(); });
   function toggleControls() { $('#controls').hidden = !$('#controls').hidden; renderControls(); }
 
@@ -310,8 +327,9 @@
     const b = e.target.closest('[data-a]'); if (!b) return;
     const a = b.dataset.a, t = b.dataset.t;
     U.audio.ctx();
+    if (a !== 'music' && Mu.enabled && !Mu.isRunning() && view !== 'end') Mu.start();
     if (a === 'toggle') toggleControls();
-    if (a === 'start') { await S.set('game', { status: 'running', startAt: now(), duration: (cfg.durationMinutes || 30) * 60000 }); U.audio.jingle(); }
+    if (a === 'start') { A.drumroll(1.2); setTimeout(A.jingle, 1300); await S.set('game', { status: 'running', startAt: now(), duration: (cfg.durationMinutes || 30) * 60000 }); }
     if (a === 'plus5') S.transaction('game/duration', (d) => (d || 0) + 5 * 60000);
     if (a === 'minus1') S.transaction('game/duration', (d) => Math.max(60000, (d || 0) - 60000));
     if (a === 'end') { if (confirm('End the game now?')) S.update('game', { status: 'ended' }); }
@@ -332,6 +350,7 @@
     if (a === 'claim-no') S.update(`claims/${b.dataset.k}`, { status: 'no' });
     if (a === 'chains') showChains();
     if (a === 'judge-ok') { await S.remove(`teams/${t}/judge`); G.advance(t, 2); }
+    if (a === 'music') { const on = Mu.toggle(); b.textContent = on ? '🔊' : '🔇'; }
     if (a === 'judge-no') { await S.remove(`teams/${t}/judge`); G.lock(t, C.stages[2].lockSeconds, 'The zombie kids were NOT convinced! Practise and try again.'); }
     if (a === 'close-modal') $('#modal').hidden = true;
   });
@@ -364,7 +383,7 @@
     el.dataset.k = String(key);
     el.hidden = !t;
     if (!t) { el.innerHTML = ''; return; }
-    U.audio.jingle();
+    A.drumroll(1.5);
     el.innerHTML = `<div class="ev judge-ev" style="--c:${C.teams[t].color}">
       <div class="judge-kids">${U.zombie(110, { skin: '#a9d46f' })}${U.zombie(140, { skin: '#a9d46f' })}${U.zombie(110, { skin: '#a9d46f' })}</div>
       <h1><span style="color:${C.teams[t].color}">${esc(C.teams[t].name)}</span>: SIX-SEVEN CHECK!</h1>
@@ -373,12 +392,27 @@
       <button class="btn huge-no" data-a="judge-no" data-t="${t}">❌ Not convinced</button></div></div>`;
   }
 
+  function tickSound() {
+    const ev = R.event, running = game().status === 'running' && view === 'map';
+    const left = timeLeft();
+    Mu.setLevel(!running ? 0 : left < 5 * 60000 || (ev && ev.type === 'raid') ? 2 : 1);
+    const judging = !$('#judge').hidden;
+    Mu.setDuck(ev && ev.type === 'karaoke' ? (ev.phase === 'sing' ? 0 : 0.4) : judging ? 0.35 : 1);
+    if (!running) return;
+    if (left < 5 * 60000 && left > 4.5 * 60000 && !warned5) { warned5 = true; A.siren(2); flash('⚠️ 5 MINUTES LEFT! The zombies speed up!', '#ff5a5a'); }
+    if (left > 5 * 60000) warned5 = false;
+    const sec = Math.ceil(left / 1000);
+    if (sec <= 60 && sec > 0 && sec !== lastTick) { lastTick = sec; A.tick(sec <= 10); }
+  }
+
   setInterval(() => {
     if (view === 'map') { tickMap(); U.TEAMS.forEach((t) => { const p = $('#tp-' + t); if (p && (team(t).lockUntil || 0) > now() - 1000) p.innerHTML = teamPanel(t); }); }
     if (view === 'map' && game().status === 'running' && timeLeft() <= 0) render();
     tickEvent();
+    tickSound();
   }, 250);
 
   $('#mode').textContent = S.mode === 'local' ? 'LOCAL TEST MODE' : '';
+  $('.music-btn').textContent = Mu.enabled ? '🔊' : '🔇';
   render();
 })();

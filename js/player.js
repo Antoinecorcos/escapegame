@@ -520,10 +520,10 @@
   function Bunker(main) {
     const { s, body, hints } = stageShell(main, 4);
     let lastN = -1;
-    body.innerHTML = `<div class="boss">${U.zombie(130, { general: true })}</div><div class="cards"></div><div class="card kp"></div>`;
+    body.innerHTML = `<div class="boss">${U.zombie(130, { general: true, boss: true })}<p class="boss-name">${esc(s.boss || '')}</p></div><div class="cards"></div><div class="card kp"></div>`;
     keypad($('.kp', body), s.answer.length, (code) => {
       if (code === s.answer) G.advance(ME.team, 4);
-      else G.lock(ME.team, s.lockSeconds, 'WRONG CODE! The General releases his horde!');
+      else G.lock(ME.team, s.lockSeconds, s.wrongMsg || 'WRONG CODE!');
     });
     return {
       update() {
@@ -532,7 +532,7 @@
         if (n === lastN) return;
         lastN = n;
         const mine = myCards(s.lines.length);
-        $('.cards', body).innerHTML = mine.length ? mine.map((i) => `<div class="card speech">🪖 “${esc(s.lines[i])}”</div>`).join('') : '<p class="muted">Your teammates heard the General. Listen to them!</p>';
+        $('.cards', body).innerHTML = mine.length ? mine.map((i) => `<div class="card speech">👑 <b>${esc(s.boss || '')}:</b> “${esc(s.lines[i])}”</div>`).join('') : `<p class="muted">Your teammates heard ${esc(s.boss || 'the boss')}. Listen to them!</p>`;
       },
     };
   }

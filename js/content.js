@@ -75,8 +75,9 @@ window.CONTENT = {
     },
     // ---------- STAGE 4 : final meta-puzzle ----------
     {
-      id: 'bunker', place: 'elysee', title: 'The Zombie General', icon: '🪖',
-      intro: "The Élysée bunker. The Zombie General — the biggest kepi in Paris — guards the door. He's so arrogant he gave away the code… in pieces. Each of you heard one piece. Use everything you collected on your way (🎒 Inventory).",
+      id: 'bunker', place: 'elysee', title: 'Zombie Brigitte Macron', icon: '👑',
+      intro: "The Élysée bunker. ZOMBIE BRIGITTE MACRON, queen of the kepi zombies, guards the door. She's so sure of herself that she gave away the code… in pieces. Each of you heard one piece. Use everything you collected on your way (🎒 Inventory).",
+      boss: 'Zombie Brigitte', wrongMsg: 'WRONG CODE! Zombie Brigitte releases her horde!',
       answer: '6973', lockSeconds: 30,
       lines: [
         'The code has FOUR digits. Grrr. You will never find them.',
@@ -84,7 +85,7 @@ window.CONTENT = {
         'The second digit? The FIRST digit of the Châtelet metro code.',
         'The third digit? The number my little zombie kids fear the most.',
         'The last digit? The year the Louvre opened… keep only its LAST digit.',
-        'Every wrong code and my horde attacks you for 30 seconds. Hahaha!',
+        'Every wrong code and my horde attacks you for 30 seconds. Hahaha! Welcome to MY palace!',
       ],
       hints: ['Open your inventory (🎒): each card hides one digit.', '6 letters · metro code 9185 → 9 · the kids fear 7 · 1793 → 3'],
       reward: { icon: '🏆', text: 'Élysée: the bunker is open. Paris is saved!' },

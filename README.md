@@ -68,6 +68,18 @@ L'adresse ressemble à `https://<compte>.github.io/escapegame/`. L'admin est à 
 
 Pour la 2ᵉ partie, utiliser **↺ New game (keep players)**, ou changer `gameId` dans `js/config.js`.
 
+## Musique et effets sonores (tableau)
+
+Le tableau joue une **musique de fond** générée dans le navigateur : une marche zombie originale, sans fichier ni droits d'auteur.
+- Elle démarre au premier clic sur l'écran admin (les navigateurs interdisent le son sans clic).
+- Elle est douce dans le lobby, rythmée pendant la partie, et s'accélère pendant le raid et les 5 dernières minutes.
+- Elle baisse pendant le karaoké et pendant le juge six-seven.
+- Le bouton 🔊 coupe ou remet la musique ; le volume se règle dans ⚙️.
+
+Effets sonores : roulement de tambour au START, « pop » quand un joueur rejoint, acclamations quand un cortège avance, grognement à chaque attaque zombie, sirène au raid et à 5 minutes de la fin, tic-tac pendant la dernière minute, fanfare de victoire.
+
+Pour utiliser **votre propre musique**, déposez un MP3 dans le dépôt (par exemple `audio/musique.mp3`) et ajoutez `musicFile: 'audio/musique.mp3',` dans `js/config.js`.
+
 ## Changer la chanson du karaoké
 
 *Jingle Bells* est libre de droits, c'est pourquoi c'est la chanson par défaut. Pour un autre classique, dans `js/content.js` → `karaoke` :
